@@ -32,7 +32,7 @@ All changes of one request are sent as a single call.
 
    ```json
    "repositories": [
-     { "type": "vcs", "url": "git@github.com:authentiqagency/craft-next-revalidate.git" }
+     { "type": "vcs", "url": "https://github.com/authentiqagency/craft-next-revalidate" }
    ]
    ```
 
