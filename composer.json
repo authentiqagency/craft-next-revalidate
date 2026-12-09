@@ -1,0 +1,56 @@
+{
+    "name": "authentiqagency/craft-next-revalidate",
+    "description": "Tells a Next.js frontend to refresh its ISR cache whenever content changes in Craft. Replaces per-element-type webhooks: no queue delay, retries, and a log in the Control Panel.",
+    "type": "craft-plugin",
+    "license": "proprietary",
+    "keywords": [
+        "craft",
+        "cms",
+        "craftcms",
+        "craft-plugin",
+        "nextjs",
+        "isr",
+        "revalidate"
+    ],
+    "authors": [
+        {
+            "name": "Authentiq",
+            "homepage": "https://www.authentiq.ch/"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "craftcms/cms": "^5.0.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "authentiqagency\\nextrevalidate\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "authentiqagency\\nextrevalidate\\tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "allow-plugins": {
+            "craftcms/plugin-installer": true,
+            "yiisoft/yii2-composer": true
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "handle": "next-revalidate",
+        "name": "Next.js Revalidate",
+        "developer": "Authentiq",
+        "developerUrl": "https://www.authentiq.ch/",
+        "documentationUrl": "https://github.com/authentiqagency/craft-next-revalidate",
+        "class": "authentiqagency\\nextrevalidate\\Plugin"
+    }
+}

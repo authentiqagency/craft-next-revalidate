@@ -1,0 +1,67 @@
+{% import '_includes/forms' as forms %}
+
+<h2>Status</h2>
+
+{% if configured %}
+    <p>
+        <span class="status green"></span>
+        Active. Content changes are sent to <code>{{ url }}</code>.
+    </p>
+{% else %}
+    <p>
+        <span class="status red"></span>
+        Not configured. Set <code>REVALIDATE_URL</code> and <code>CRAFT_REVALIDATE_TOKEN</code>
+        in the <code>.env</code> of this Craft installation.
+    </p>
+    <ul class="bullets">
+        <li>REVALIDATE_URL: {{ url ?: 'missing' }}</li>
+        <li>CRAFT_REVALIDATE_TOKEN: {{ hasToken ? 'set' : 'missing' }}</li>
+    </ul>
+{% endif %}
+
+{% if configured %}
+    <form method="post" accept-charset="UTF-8">
+        {{ actionInput('next-revalidate/default/send') }}
+        {{ redirectInput('utilities/next-revalidate') }}
+        {{ csrfInput() }}
+        <button type="submit" class="btn submit">Refresh all pages now</button>
+    </form>
+{% endif %}
+
+<hr>
+
+<h2>Latest calls</h2>
+
+{% if log is empty %}
+    <p class="light">Nothing sent yet.</p>
+{% else %}
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Source</th>
+                <th>Attempt</th>
+                <th>Changes</th>
+                <th>Time</th>
+                <th>Answer</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in log %}
+                <tr>
+                    <td>{{ entry.dateCreated|datetime('short') }}</td>
+                    <td>
+                        <span class="status {{ entry.success ? 'green' : 'red' }}"></span>
+                        {{ entry.statusCode ?? '–' }}
+                    </td>
+                    <td>{{ entry.source }}</td>
+                    <td>{{ entry.attempt }}</td>
+                    <td>{{ entry.summary }}</td>
+                    <td>{{ entry.duration }} ms</td>
+                    <td class="light">{{ entry.message|default('')|slice(0, 120) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
