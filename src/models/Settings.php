@@ -2,6 +2,7 @@
 
 namespace authentiqagency\nextrevalidate\models;
 
+use Craft;
 use craft\base\Model;
 use craft\helpers\App;
 
@@ -41,16 +42,35 @@ class Settings extends Model
         return trim((string) App::parseEnv($this->token));
     }
 
-    /**
-     * Unresolved variables stay as "$NAME", so those count as missing.
-     */
     public function isConfigured(): bool
+    {
+        return $this->getProblem() === null;
+    }
+
+    /**
+     * Why nothing is sent, or null when everything is in place. Unresolved
+     * variables stay as "$NAME", so those count as missing.
+     *
+     * The token travels in the request body, so it is only sent over HTTPS
+     * (plain HTTP is allowed in devMode, for local frontends).
+     */
+    public function getProblem(): ?string
     {
         $url = $this->getUrl();
         $token = $this->getToken();
 
-        return $url !== '' && $token !== ''
-            && !str_starts_with($url, '$') && !str_starts_with($token, '$');
+        if ($url === '' || str_starts_with($url, '$') || $token === '' || str_starts_with($token, '$')) {
+            return 'Not configured: set REVALIDATE_URL and CRAFT_REVALIDATE_TOKEN.';
+        }
+
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $devMode = Craft::$app->getConfig()->getGeneral()->devMode;
+
+        if ($scheme !== 'https' && !($scheme === 'http' && $devMode)) {
+            return 'REVALIDATE_URL must start with https:// (the token is sent with every call).';
+        }
+
+        return null;
     }
 
     protected function defineRules(): array

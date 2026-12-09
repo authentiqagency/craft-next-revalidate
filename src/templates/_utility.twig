@@ -10,8 +10,7 @@
 {% else %}
     <p>
         <span class="status red"></span>
-        Not configured. Set <code>REVALIDATE_URL</code> and <code>CRAFT_REVALIDATE_TOKEN</code>
-        in the <code>.env</code> of this Craft installation.
+        {{ problem }} The values belong in the <code>.env</code> of this Craft installation.
     </p>
     <ul class="bullets">
         <li>REVALIDATE_URL: {{ url ?: 'missing' }}</li>

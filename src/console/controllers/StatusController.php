@@ -18,8 +18,8 @@ class StatusController extends Controller
         $plugin = Plugin::getInstance();
         $settings = $plugin->getSettings();
 
-        if (!$settings->isConfigured()) {
-            $this->stderr("Not configured: set REVALIDATE_URL and CRAFT_REVALIDATE_TOKEN.\n", Console::FG_RED);
+        if (($problem = $settings->getProblem()) !== null) {
+            $this->stderr("{$problem}\n", Console::FG_RED);
 
             return ExitCode::CONFIG;
         }

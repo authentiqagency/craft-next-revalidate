@@ -18,8 +18,8 @@ class SendController extends Controller
     {
         $plugin = Plugin::getInstance();
 
-        if (!$plugin->getSettings()->isConfigured()) {
-            $this->stderr("Not configured: set REVALIDATE_URL and CRAFT_REVALIDATE_TOKEN.\n", Console::FG_RED);
+        if (($problem = $plugin->getSettings()->getProblem()) !== null) {
+            $this->stderr("{$problem}\n", Console::FG_RED);
 
             return ExitCode::CONFIG;
         }

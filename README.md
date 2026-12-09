@@ -99,6 +99,11 @@ php craft next-revalidate/send     refresh every page now
   Control Panel, just like webhooks. Direct calls don't depend on the queue.
 - Saving waits for the frontend's answer (usually < 200 ms, at most `timeout`).
 - The token is never stored in the database, the queue or the log.
+- The token is only sent over HTTPS (plain HTTP only in `devMode`) and redirects are not
+  followed: a 3xx shows up as an error in the log, so point `REVALIDATE_URL` at the final
+  address (e.g. without `www` if the frontend redirects there).
+- The frontend route should compare the token in constant time and stay closed when its
+  `CRAFT_REVALIDATE_TOKEN` is not set.
 
 ## Development
 

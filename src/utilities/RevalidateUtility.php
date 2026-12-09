@@ -34,6 +34,7 @@ class RevalidateUtility extends Utility
 
         return Craft::$app->getView()->renderTemplate('next-revalidate/_utility', [
             'configured' => $settings->isConfigured(),
+            'problem' => $settings->getProblem(),
             'url' => $settings->getUrl(),
             'hasToken' => $settings->getToken() !== '' && !str_starts_with($settings->getToken(), '$'),
             'log' => $plugin->revalidator->getLog(50),

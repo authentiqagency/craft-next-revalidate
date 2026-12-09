@@ -178,6 +178,10 @@ class Revalidator extends Component
                 'timeout' => $settings->timeout,
                 'connect_timeout' => min(2, $settings->timeout),
                 'http_errors' => false,
+                // A redirect (e.g. www -> apex) would resend the body, token
+                // included, to wherever it points. Fail instead, so the log
+                // shows the 3xx and REVALIDATE_URL can be corrected.
+                'allow_redirects' => false,
             ]);
 
             $statusCode = $response->getStatusCode();
