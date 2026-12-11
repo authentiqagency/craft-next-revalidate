@@ -23,7 +23,13 @@ final class ChangeSetTest extends TestCase
         $this->assertSame(['siteId' => 1, 'uri' => 'blog/post'], $set->sender());
         $this->assertSame('site 1: blog/post', $set->summary());
         $this->assertSame(
-            ['token' => 'secret', 'sender' => ['siteId' => 1, 'uri' => 'blog/post'], 'changes' => 1],
+            [
+                'token' => 'secret',
+                'sender' => ['siteId' => 1, 'uri' => 'blog/post'],
+                'changes' => 1,
+                'everything' => false,
+                'elements' => [['type' => null, 'group' => null, 'siteId' => 1, 'uri' => 'blog/post']],
+            ],
             $set->payload('secret'),
         );
     }
@@ -101,6 +107,74 @@ final class ChangeSetTest extends TestCase
         $set->add(1, 'about');
         $this->assertSame([], $set->sender());
         $this->assertSame('everything', $set->summary());
+    }
+
+    public function testElementsListTypeGroupAndAllSites(): void
+    {
+        // Saving a news entry in site 1: the other sites are listed, but the
+        // saved page stays the sender and only counts once
+        $set = new ChangeSet();
+        $set->add(1, 'news/post', 'entry', 'news');
+        $set->addLocalized(2, 'fr/actualites/article', 'entry', 'news');
+        $set->addLocalized(3, 'it/novita/articolo', 'entry', 'news');
+
+        $this->assertSame(1, $set->count());
+        $this->assertSame(['siteId' => 1, 'uri' => 'news/post'], $set->sender());
+        $this->assertSame('site 1: news/post (news)', $set->summary());
+
+        $payload = $set->payload('t');
+        $this->assertFalse($payload['everything']);
+        $this->assertSame([
+            ['type' => 'entry', 'group' => 'news', 'siteId' => 1, 'uri' => 'news/post'],
+            ['type' => 'entry', 'group' => 'news', 'siteId' => 2, 'uri' => 'fr/actualites/article'],
+            ['type' => 'entry', 'group' => 'news', 'siteId' => 3, 'uri' => 'it/novita/articolo'],
+        ], $payload['elements']);
+    }
+
+    public function testLocalizedVersionAlsoSavedIsListedOnce(): void
+    {
+        $set = new ChangeSet();
+        $set->add(1, 'about', 'entry', 'pages');
+        $set->addLocalized(1, 'about', 'entry', 'pages');
+
+        $this->assertCount(1, $set->elements());
+    }
+
+    public function testElementsWithoutUriAreToldApartByTypeAndGroup(): void
+    {
+        $set = new ChangeSet();
+        $set->add(1, null, 'asset', 'images');
+        $set->add(1, null, 'globalset', 'footer');
+        $set->add(1, null, 'asset', 'images');
+
+        $this->assertSame(2, $set->count());
+        $this->assertSame('2 changes (asset:images, globalset:footer)', $set->summary());
+        $this->assertSame([
+            ['type' => 'asset', 'group' => 'images', 'siteId' => 1, 'uri' => null],
+            ['type' => 'globalset', 'group' => 'footer', 'siteId' => 1, 'uri' => null],
+        ], $set->elements());
+    }
+
+    public function testEverythingHasNoElements(): void
+    {
+        $set = new ChangeSet();
+        $set->add(1, 'about', 'entry', 'pages');
+        $set->addEverything();
+
+        $payload = $set->payload('t');
+        $this->assertTrue($payload['everything']);
+        $this->assertSame([], $payload['elements']);
+    }
+
+    public function testClearAlsoForgetsLocalizedVersions(): void
+    {
+        $set = new ChangeSet();
+        $set->add(1, 'about', 'entry', 'pages');
+        $set->addLocalized(2, 'fr/a-propos', 'entry', 'pages');
+        $set->clear();
+
+        $this->assertTrue($set->isEmpty());
+        $this->assertSame([], $set->elements());
     }
 
     public function testClear(): void

@@ -10,6 +10,10 @@ use authentiqagency\nextrevalidate\records\LogRecord;
 use Craft;
 use craft\base\Component;
 use craft\base\ElementInterface;
+use craft\elements\Asset;
+use craft\elements\Category;
+use craft\elements\Entry;
+use craft\elements\GlobalSet;
 use craft\elements\User;
 use craft\helpers\ElementHelper;
 use craft\helpers\Queue;
@@ -84,16 +88,74 @@ class Revalidator extends Component
             // the page they belong to: count them as a change of that page.
             $root = ElementHelper::rootElement($element);
 
-            $this->changes->add(
-                $root->siteId !== null ? (int) $root->siteId : null,
-                $root->uri ?? null,
-            );
+            [$type, $group] = $this->describe($root);
+            $siteId = $root->siteId !== null ? (int) $root->siteId : null;
+
+            $this->changes->add($siteId, $root->uri ?? null, $type, $group);
+            $this->collectLocalized($root, $siteId, $type, $group);
         } catch (Throwable $e) {
             // Unknown element state: refresh everything rather than miss it.
             $this->changes->addEverything();
         }
 
         $this->scheduleFlush();
+    }
+
+    /**
+     * Adds the URIs of the element's other sites, so the frontend can refresh
+     * every language version of a changed page. Propagation to other sites is
+     * ignored in collect(), so this is the only place they are seen.
+     */
+    private function collectLocalized(ElementInterface $root, ?int $siteId, ?string $type, ?string $group): void
+    {
+        if (!$root->id || ($root->uri ?? null) === null) {
+            return;
+        }
+
+        try {
+            $versions = $root::find()
+                ->id($root->id)
+                ->siteId('*')
+                ->status(null)
+                ->trashed(null)
+                ->all();
+        } catch (Throwable $e) {
+            return;
+        }
+
+        foreach ($versions as $version) {
+            if ((int) $version->siteId === $siteId) {
+                continue;
+            }
+
+            $this->changes->addLocalized((int) $version->siteId, $version->uri ?? null, $type, $group);
+        }
+    }
+
+    /**
+     * Element type and group for the payload, e.g. ["entry", "news"],
+     * ["asset", "images"] or ["node", null] (Navigation plugin).
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    private function describe(ElementInterface $element): array
+    {
+        $type = $element::refHandle() ?? (new \ReflectionClass($element))->getShortName();
+        $group = null;
+
+        try {
+            $group = match (true) {
+                $element instanceof Entry => $element->getSection()?->handle,
+                $element instanceof Category => $element->getGroup()->handle,
+                $element instanceof GlobalSet => $element->handle,
+                $element instanceof Asset => $element->getVolume()->handle,
+                default => null,
+            };
+        } catch (Throwable $e) {
+            // Group is optional information
+        }
+
+        return [strtolower($type), $group];
     }
 
     /**

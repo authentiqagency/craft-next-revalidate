@@ -62,14 +62,31 @@ All changes of one request are sent as a single call.
 `POST` to `REVALIDATE_URL`, JSON:
 
 ```json
-{ "token": "…", "sender": { "siteId": 1, "uri": "blog/post" }, "changes": 3 }
+{
+  "token": "…",
+  "sender": { "siteId": 1, "uri": "news/post" },
+  "changes": 1,
+  "everything": false,
+  "elements": [
+    { "type": "entry", "group": "news", "siteId": 1, "uri": "news/post" },
+    { "type": "entry", "group": "news", "siteId": 2, "uri": "actualites/article" },
+    { "type": "asset", "group": "uploads", "siteId": 1, "uri": null }
+  ]
+}
 ```
 
 - `token`: compare with `CRAFT_REVALIDATE_TOKEN`, answer 401 if it doesn't match.
-- `sender`: the one changed page, if exactly one page (element with URI) changed. Empty object otherwise.
-- Always expire the whole Craft data cache (e.g. `revalidateTag('craft-revalidate')`): navigation,
-  teasers and listings on other pages may show the changed content. `sender` only lets the frontend
-  re-render that page right away.
+- `sender`: the one changed page, if exactly one page (element with URI) changed. Empty otherwise.
+- `everything` (1.1+): `true` when every page has to be refreshed (project config, retries,
+  "refresh everything"). `elements` is empty then.
+- `elements` (1.1+): every changed element with `type` (`entry`, `asset`, `category`,
+  `globalset`, `node` …), `group` (section, category group, global set or volume handle) and
+  its URI. For a changed page the URIs of all its sites are listed, so every language version
+  can be refreshed.
+- Simple frontends expire the whole Craft data cache on every call (e.g.
+  `revalidateTag('craft-revalidate')`). Frontends with finer cache tags can use `everything`
+  and `elements` to expire only what a change affects, e.g. a news entry: its pages and the
+  lists; a page, navigation or global set: everything. Unknown types should refresh everything.
 - Answer 2xx on success. Anything else (or no answer within 3 s) is logged and retried.
 
 ## Options
